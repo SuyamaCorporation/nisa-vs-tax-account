@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新NISA vs 特定口座 比較シミュ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+<main class="max-w-4xl mx-auto p-4 md:p-8">
+  <header class="mb-6">
+    <h1 class="text-2xl md:text-3xl font-bold mb-2">新NISA vs 特定口座 比較シミュ</h1>
+    <p class="text-sm text-slate-600">毎月積立で 新NISA（非課税）と 特定口座（譲渡益課税 20.315%）の手取り差を比較します。</p>
+    <p class="text-xs text-red-700 mt-2 font-semibold">本ツールは投資助言ではありません。また税務助言でもありません。実際の投資判断・税額は必ず所轄税務署または税理士・専門家にご確認ください。</p>
+  </header>
+
+  <section aria-labelledby="input-h" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+    <h2 id="input-h" class="text-lg font-semibold mb-4">入力</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label for="monthly" class="block text-sm font-medium mb-1">毎月積立額（円）</label>
+        <input id="monthly" type="number" min="0" step="1000" value="50000" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label for="rate" class="block text-sm font-medium mb-1">想定利回り（年%）</label>
+        <input id="rate" type="number" min="0" max="20" step="0.1" value="5" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label for="years" class="block text-sm font-medium mb-1">運用期間（年）</label>
+        <input id="years" type="number" min="1" max="50" step="1" value="20" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">
+      </div>
+    </div>
+    <div class="mt-4 flex gap-3 flex-wrap">
+      <button id="calc-btn" type="button" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2 rounded focus:ring-2 focus:ring-blue-500">シミュレーション</button>
+      <button id="save-btn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2 rounded focus:ring-2 focus:ring-emerald-500">お気に入りに保存</button>
+      <button id="clear-btn" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium px-5 py-2 rounded focus:ring-2 focus:ring-slate-500">お気に入りクリア</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="result-h" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+    <h2 id="result-h" class="text-lg font-semibold mb-4">結果</h2>
+    <div id="result" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+      <p class="text-slate-500 md:col-span-3">入力後「シミュレーション」を押してください。</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="chart-h" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+    <h2 id="chart-h" class="text-lg font-semibold mb-4">評価額推移（年次・SVG）</h2>
+    <div id="chart-wrap" class="overflow-x-auto" role="img" aria-label="評価額推移グラフ">
+      <svg id="chart" viewBox="0 0 600 280" class="w-full h-64 bg-slate-50 rounded"></svg>
+    </div>
+    <div class="text-xs text-slate-600 mt-2">青: 元本累計 / 緑: NISA 手取り / 赤: 特定口座 手取り</div>
+  </section>
+
+  <section aria-labelledby="fav-h" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6">
+    <h2 id="fav-h" class="text-lg font-semibold mb-4">お気に入り（localStorage）</h2>
+    <ul id="favorites" class="text-sm space-y-2"></ul>
+  </section>
+
+  <section aria-labelledby="basis-h" class="bg-white rounded-lg shadow p-4 md:p-6 mb-6 text-xs text-slate-700">
+    <h2 id="basis-h" class="text-base font-semibold mb-2">計算根拠</h2>
+    <ul class="list-disc pl-5 space-y-1">
+      <li>月複利: 毎月初に積立、月利 r = 年利/12 で複利</li>
+      <li>最終評価額 FV = 月額 × ((1+r)^n − 1) / r × (1+r)　※n=月数</li>
+      <li>特定口座の税率: 譲渡益課税 20.315%（所得税 15% + 復興特別所得税 0.315% + 住民税 5%）</li>
+      <li>特定口座 手取り = 元本 + 運用益 × (1 − 0.20315)</li>
+      <li>新 NISA: 非課税枠内であれば運用益・配当ともに非課税。生涯非課税限度額 1,800 万円（うち成長投資枠 1,200 万円）の上限は本シミュには反映していません</li>
+      <li>取引手数料・信託報酬は考慮していません</li>
+    </ul>
+    <p class="mt-3 text-red-700 font-semibold">注意: 本ツールは投資助言ではなく、税務助言でもありません。判断は必ず所轄税務署または税理士・専門家にご確認ください。</p>
+  </section>
+</main>
+
+<script>
+'use strict';
+const TAX = 0.20315;
+const STORE = 'nisa-favorites-v1';
+
+function fv(monthly, r, n) {
+  if (r === 0) return monthly * n;
+  return monthly * (Math.pow(1 + r, n) - 1) / r * (1 + r);
+}
+function fmt(n) { return Math.round(n).toLocaleString('ja-JP'); }
+
+function compute() {
+  const monthly = Number(document.getElementById('monthly').value) || 0;
+  const annual = (Number(document.getElementById('rate').value) || 0) / 100;
+  const years = Number(document.getElementById('years').value) || 0;
+  const r = annual / 12;
+  const series = [];
+  for (let y = 0; y <= years; y++) {
+    const n = y * 12;
+    const v = fv(monthly, r, n);
+    const principal = monthly * n;
+    const earnings = Math.max(0, v - principal);
+    const taxAccount = principal + earnings * (1 - TAX);
+    series.push({ year: y, principal, fv: v, nisa: v, taxAccount });
+  }
+  return { monthly, annual, years, series };
+}
+
+function renderResult(d) {
+  const last = d.series[d.series.length - 1];
+  const diff = last.nisa - last.taxAccount;
+  document.getElementById('result').innerHTML = `
+    <p><span class="text-slate-500">元本累計:</span> <strong>${fmt(last.principal)} 円</strong></p>
+    <p><span class="text-slate-500">運用益（税引前）:</span> <strong>${fmt(last.fv - last.principal)} 円</strong></p>
+    <p><span class="text-slate-500">最終評価額（税引前）:</span> <strong>${fmt(last.fv)} 円</strong></p>
+    <p class="bg-emerald-50 p-3 rounded"><span class="text-slate-700">新NISA 手取り:</span><br><strong class="text-emerald-700 text-lg">${fmt(last.nisa)} 円</strong></p>
+    <p class="bg-rose-50 p-3 rounded"><span class="text-slate-700">特定口座 手取り:</span><br><strong class="text-rose-700 text-lg">${fmt(last.taxAccount)} 円</strong></p>
+    <p class="bg-blue-50 p-3 rounded"><span class="text-slate-700">差額 (NISA − 特定):</span><br><strong class="text-blue-700 text-lg">${fmt(diff)} 円</strong></p>
+  `;
+}
+
+function renderChart(d) {
+  const svg = document.getElementById('chart');
+  const W = 600, H = 280, pad = 40;
+  const maxY = Math.max(...d.series.map(s => s.nisa)) * 1.05 || 1;
+  const xs = (i) => pad + (W - pad * 2) * (i / Math.max(1, d.series.length - 1));
+  const ys = (v) => H - pad - (H - pad * 2) * (v / maxY);
+  const path = (key, color) => {
+    const pts = d.series.map((s, i) => `${xs(i)},${ys(s[key])}`).join(' ');
+    return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}"/>`;
+  };
+  const xAxisLabels = d.series.filter((_, i) => i % Math.ceil(d.series.length / 6) === 0)
+    .map((s) => `<text x="${xs(s.year)}" y="${H - 10}" font-size="10" text-anchor="middle" fill="#475569">${s.year}年</text>`).join('');
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+    const v = maxY * t;
+    return `<line x1="${pad}" x2="${W-pad}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e8f0"/>
+      <text x="${pad-4}" y="${ys(v)+3}" font-size="9" text-anchor="end" fill="#475569">${fmt(v/10000)}万</text>`;
+  }).join('');
+  svg.innerHTML = `
+    ${yTicks}
+    ${path('principal', '#3b82f6')}
+    ${path('taxAccount', '#f43f5e')}
+    ${path('nisa', '#10b981')}
+    ${xAxisLabels}
+  `;
+}
+
+function loadFav() { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } }
+function saveFav(h) { localStorage.setItem(STORE, JSON.stringify(h)); }
+function renderFav() {
+  const ul = document.getElementById('favorites');
+  const h = loadFav();
+  if (!h.length) { ul.innerHTML = '<li class="text-slate-500">お気に入りはまだありません。</li>'; return; }
+  ul.innerHTML = h.slice().reverse().map(r => `
+    <li class="border-l-4 border-emerald-400 pl-3 py-1">
+      <div class="text-xs text-slate-500">${new Date(r.ts).toLocaleString('ja-JP')}</div>
+      <div>月 ${fmt(r.monthly)} 円 × ${r.years}年 @ ${r.rate}% / NISA ${fmt(r.nisa)} / 特定 ${fmt(r.tax)} / 差 ${fmt(r.diff)}</div>
+    </li>
+  `).join('');
+}
+
+document.getElementById('calc-btn').addEventListener('click', () => {
+  const d = compute();
+  renderResult(d);
+  renderChart(d);
+});
+document.getElementById('save-btn').addEventListener('click', () => {
+  const d = compute();
+  const last = d.series[d.series.length - 1];
+  const h = loadFav();
+  h.push({ monthly: d.monthly, years: d.years, rate: (d.annual*100).toFixed(2), nisa: last.nisa, tax: last.taxAccount, diff: last.nisa - last.taxAccount, ts: new Date().toISOString() });
+  if (h.length > 20) h.shift();
+  saveFav(h);
+  renderFav();
+  renderResult(d);
+  renderChart(d);
+});
+document.getElementById('clear-btn').addEventListener('click', () => {
+  if (confirm('お気に入りを全て削除しますか？')) { localStorage.removeItem(STORE); renderFav(); }
+});
+
+renderFav();
+const init = compute();
+renderResult(init);
+renderChart(init);
+</script>
+</body>
+</html>
